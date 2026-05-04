@@ -1,0 +1,201 @@
+<ng-container *ngTemplateOutlet="CalCalumnPropertiesPanel"></ng-container>
+<ng-template #CalCalumnPropertiesPanel> 
+    <div class="cal-container-browser" id = "bb-cal-container">
+        <div class="cal-header-container-browser">
+            <div *ngIf="currentAction != 'add'" class="closecalBtn btncalShadow" (click)="closeFilter($event);">
+                <img src="angplugin/assets/images/svg/CloseCalculation.svg" class="imgalignment" style="height: 12px; width: 18px; margin: 0px;cursor: pointer;"> 
+            </div>
+            <div style="display: flex;">
+                <div class="calColumnPropIcon" [ngStyle] = "{'margin': currentAction == 'add'? '0px !important':'4px 0px 0px 8px'}">
+                    <img src="angplugin/assets/images/svg/CalculationProperties.svg" class="tablecalDispImg">
+                </div>
+                <div>
+                    <div class = "calheadTitle">Calculation</div>
+                    <div class = "calsubTitle">Please enter Calculation properties below</div>
+                </div>
+            </div>
+        </div>   
+        <div id="calCulationCnt" class="option-calbody-container" [ngStyle] = "{'height': editFlag != 'V'? 'calc(100% - 160px)':'calc(100% - 102px)'}">
+            <div *ngFor="let detail of allformValues['Detail2']; let i = index;" id = "calColumnsPanelId">
+                <div id="calc_{{calSequence}}" *ngIf="currentLineNumber == detail.line_no">
+                    <div style="position:relative;" id="childCalDiv">  
+                        <mat-form-field class="full-form-field">
+                            <input matInput required="true" [name]="detail.col_heading"  maxlength="30" placeholder="Calculation Heading:" id="Detail2.{{i + 1}}.col_heading" 
+                            (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)"  [(ngModel)]="detail.col_heading" (change)="changeCalculationName(detail)"
+                            [disabled]="editFlag == 'V'" class="form-field-input">
+                        </mat-form-field>                                            
+                        <mat-form-field class="full-form-field">
+                            <input matInput required="true" [name]="detail.col_name" maxlength="30"  placeholder="Calculation Name:" id="Detail2.{{i + 1}}.col_name" 
+                            (blur)="setIsFormChange('true');" (focus)="setCuurenValidationId('2',i)"  [(ngModel)]="detail.col_name" (change)="changeColumnDescr(detail)"
+                            [disabled]="editFlag == 'V'" class="form-field-input">
+                        </mat-form-field>
+                         <!-- Changed by tejas on 26-12-22 for hiding calcultion type [Start] -->
+                        <mat-form-field class="full-form-field" *ngIf="hideCalculationType">
+                            <mat-label>Calculation Type:</mat-label>
+                            <mat-select [(ngModel)]="detail.calc_type" (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)"
+                            id="Detail2.{{i + 1}}.calc_type" [disabled]="editFlag == 'V'" [(value)]="calcType" class="form-field-input">
+                                <mat-option [value]="'M'">Map from Source</mat-option>
+                                <mat-option [value]="'E'">Expression</mat-option>
+                                <mat-option [value]="'C'">Conditional Expression</mat-option>
+                                <mat-option [value]="'S'">SQL</mat-option>
+                                <mat-option [value]="'L'">Lookup</mat-option>
+                                <mat-option [value]="'U'">Cumulative Sum</mat-option>
+                                <mat-option [value]="'P'">Presentation</mat-option>
+                                <!-- <mat-option [value]="'F'">Forecast</mat-option> -->
+                                <mat-option [value]="'N'">User Defined</mat-option>
+                                <!-- <mat-option [value]="'T'">Translate</mat-option> -->
+                                <mat-option [value]="'Local_AI_Function'">Local AI Function</mat-option>
+                                <mat-option [value]="'Local_Statistical_Function'">Local Statistical Function</mat-option>
+                                <mat-option [value]="'Cloud_AI_Function'">Cloud AI Function</mat-option>
+                            </mat-select>
+                        </mat-form-field> 
+                        <!-- Changed by tejas on 26-12-22 for hiding calcultion type [Start] -->
+                        <!-- Added by tejas and vikas for updated UI Of Calculation Panel [Start] -->
+                        <!-- Added by Pranjali To Show Calculation Type From API [Start] -->
+                        <mat-form-field class="full-form-field" *ngIf="calcType == 'Map from Source'">
+                            <mat-label>Function Type:</mat-label>
+                            <mat-select placeholder="Function Type:" required="true" [(ngModel)]="detail.function_type" (selectionChange)="getFunctionList($event);" (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)"
+                            id="Detail2.{{i + 1}}.function_type" [disabled]="editFlag == 'V'"  class="form-field-input">
+                             <mat-option *ngFor="let functionType of functiontypeArray ;let i = index" [value]="functionType"> 
+                                {{ functionType }}
+                                </mat-option>
+                             </mat-select>   
+                        </mat-form-field> 
+                        <!-- Added by Pranjali To Show Calculation Type From API [End] -->
+                        <mat-form-field *ngIf="showModelScope != false" class="full-form-field">
+                            <mat-label>Model Scope:</mat-label>
+                            <mat-select [(ngModel)]="detail.model_scope" [disabled]="editFlag == 'V'" [(value)]="modelScope" class="form-field-input">
+                                <mat-option [value]="'G'">Global</mat-option>
+                                <mat-option [value]="'E'">Enterprise</mat-option>
+                            </mat-select>
+                        </mat-form-field> 
+                        <mat-form-field class="full-form-field" *ngIf="calcType == 'Map from Source' ||  hideFunctionList == false">
+                            <!-- <mat-label>Fuction List:</mat-label> -->
+                            <mat-select placeholder="Function:" required="true" (selectionChange)="getFunctionParameter($event);" [(ngModel)]="detail.function_name"  class="form-field-input" >
+                              <mat-option *ngFor="let functionName of functionListArray;let i = index" [value]="functionName">
+                                {{ functionName }}
+                            </mat-option>
+                            </mat-select> 
+                         </mat-form-field> 
+                        <div *ngFor="let option of functionParameters;let idx = index;">
+                            <div style="display: flex;justify-content: center;align-items: center;">
+                                <mat-form-field *ngIf="option.name != 'modelname'" class="full-form-field">
+                                    <div *ngIf="option.type == 'String'">
+                                        <mat-label>{{option.label}}</mat-label>
+                                        <input [disabled]="editFlag == 'V'" class="argument" matInput id="Argument_{{idx}}" name="Argument_{{idx}}" [(ngModel)]="option.value"
+                                         class="form-field-input" [value]="option['value']">
+                                    </div>
+
+                                    <div *ngIf="option.type == 'Integer'">
+                                        <mat-label>{{option.label}}</mat-label>
+                                        <input [disabled]="editFlag == 'V'" class="argument" matInput id="Argument_{{idx}}" name="Argument_{{idx}}" [(ngModel)]="option.value"
+                                         class="form-field-input" [value]="option['value']" style="text-align: right">
+                                    </div> 
+                                    <div *ngIf="option.type == 'Date'"> 
+                                        <mat-label>{{option.label}}</mat-label>
+                                        <div style="display: flex;">
+                                            <input [disabled]="editFlag == 'V'" class="argument" matInput id="Argument_{{idx}}" name="Argument_{{idx}}" [(ngModel)]="option.value"
+                                            [matDatepicker]="datePicker" class="form-field-input" [value]="option['value']">
+                                             <mat-datepicker-toggle matSuffix [for]="datePicker">
+                                            </mat-datepicker-toggle>
+                                            <mat-datepicker #datePicker></mat-datepicker>
+                                        </div>
+                                     </div> 
+                                     <!-- <div *ngIf="option.type == 'DDLB'">
+                                        <mat-label>{{option.label}}</mat-label>
+                                        <input [disabled]="editFlag == 'V'" class="argument" matInput id="Argument_{{idx}}" name="Argument_{{idx}}" [(ngModel)]="option.value"
+                                         class="form-field-input" [value]="option['value']" style="text-align: right">
+                                    </div>  -->
+                                    <div *ngIf="option.type == 'DDLB'">
+                                        <mat-label>{{option.label}}</mat-label>
+                                        <mat-select id="Argument_{{idx}}" [(ngModel)]="option['value']" >
+                                            <mat-option *ngFor="let modeloption of DDLBoptionArray" [value]="modeloption"> 
+                                                {{ modeloption }}
+                                            </mat-option>  
+                                        </mat-select> 
+                                    </div> 
+                                </mat-form-field>
+                                <!-- Added by Sujan on 14-01-2023 to add drop down if function list contains model name -->
+                                <mat-form-field *ngIf="option.name == 'modelname'" class="full-form-field" >
+                                    <mat-label>{{option.label}}</mat-label>
+                                    <mat-select id="Argument_{{idx}}" [(ngModel)]="option['value']" >
+                                        <mat-option *ngFor="let modeloption of modelListData" [value]="modeloption"> 
+                                            {{ modeloption }}
+                                        </mat-option>
+                                    </mat-select>
+                                </mat-form-field>
+                            </div>                        
+                        </div>
+                        <!-- Added by tejas and vikas for updated UI Of Calculation Panel [End] -->
+                         <mat-form-field  class="full-form-field" >
+                            <mat-label>Calculation DataType:</mat-label>
+                            <mat-select required="true" [(ngModel)]="detail.col_datatype" (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)"
+                            id="Detail2.{{i + 1}}.col_datatype" [disabled]="editFlag == 'V'" class="form-field-input" >
+                                <mat-option [value]="'S'">String</mat-option>
+                                <mat-option [value]="'N'">Numeric</mat-option>
+                                <mat-option [value]="'D'">Date</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                        <mat-form-field *ngIf="isExpression == true " class="full-form-field" >
+                            <textarea matInput maxlength="2000"  placeholder="Calculation Expression:" id="Detail2.{{i + 1}}.calc_expression"
+                            (keyup)="colExpressOnKeyUp($event.target.value, i)" [matAutocomplete]="autoExpression" (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i);" 
+                            [(ngModel)]="detail.calc_expression" (change)="onChangeCalcExpr($event, i)"
+                            [disabled]="editFlag == 'V' || editFlag == 'A' " class="form-field-input" rows="5">
+                            {{expression}}
+                        </textarea>
+                            <mat-autocomplete #autoExpression="matAutocomplete">
+                                <mat-option *ngFor="let option of colExpressions" [value]="option">
+                                    {{option}}
+                                </mat-option>
+                            </mat-autocomplete>
+                        </mat-form-field>
+                        <mat-form-field class="full-form-field">
+                            <input matInput name="calc_seq" required  maxlength="4"  placeholder="Calculation Sequence:" id="Detail2.{{i + 1}}.calc_seq"
+                            (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)" [(ngModel)]="detail.calc_seq"
+                            style="text-align: right;" class="form-field-input">
+                        </mat-form-field>
+                        <mat-form-field class="full-form-field">
+                            <input matInput name="col_descr"  maxlength="120"  placeholder="Calculation Description:" id="Detail2.{{i + 1}}.col_descr"
+                            (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)" [(ngModel)]="detail.col_descr"
+                            [disabled]="editFlag == 'V'" class="form-field-input">
+                        </mat-form-field>
+                        <mat-form-field *ngIf="isDashboard != 'true'" class="full-form-field">
+                            <input matInput  maxlength="30"  placeholder="Persist Column Name:" id="Detail2.{{i + 1}}.persist_clumn_name"
+                            (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)"  [(ngModel)]="detail.persist_clumn_name"
+                            [disabled]="editFlag == 'V'" class="form-field-input">
+                        </mat-form-field>
+                        <mat-form-field *ngIf="isDashboard != 'true'" class="full-form-field">
+                            <mat-label>Persist Form No:</mat-label>
+                            <mat-select [(ngModel)]="detail.persist_form_no" (blur)="setIsFormChange('true')" (focus)="setCuurenValidationId('2',i)"
+                            id="Detail2.{{i + 1}}.persist_form_no" [disabled]="editFlag == 'V'" class="form-field-input">
+                                <mat-option [value]="1">1</mat-option>
+                                <mat-option [value]="2">2</mat-option>
+                                <mat-option [value]="3">3</mat-option>
+                                <mat-option [value]="4">4</mat-option>
+                                <mat-option [value]="5">5</mat-option>
+                                <mat-option [value]="6">6</mat-option>
+                                <mat-option [value]="7">7</mat-option>
+                                <mat-option [value]="8">8</mat-option>
+                                <mat-option [value]="9">9</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div *ngIf="editFlag != 'V'" class="footerBtn">
+            <button mat-mini-fab  class="deletecalColumn" (click)="onCalculationDelete()">
+                <img src="angplugin/assets/images/svg/CalculationDelete.svg" class="calDeleteBtnImg">
+                <div class="calcolumnPropdeleteCursorsql">Delete</div>
+            </button>   
+            <div class="donecalBtn btncalShadow" (click)="onDoneBtnClick()">
+                <div>
+                    <img  src="angplugin/assets/images/Done.svg" class="cursor" style="height: 12px;">
+                </div>
+                <div>
+                    <div class="calDoneBtn">Done</div> 
+                </div>
+            </div>
+        </div>
+    </div>
+</ng-template>
